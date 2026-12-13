@@ -52,7 +52,8 @@ const translations = {
         comparisonNotifications: "Mount Notifications",
         comparisonPinnedFolders: "Pinned Folders",
         comparisonLaunchLogin: "Launch at Login",
-        footerRights: "All rights reserved."
+        footerRights: "All rights reserved.",
+        footerAnalytics: "This website uses Cloudflare Web Analytics to collect aggregate, cookieless traffic metrics."
     },
     zh: {
         heroTitle: "无感网络挂载体验",
@@ -107,7 +108,8 @@ const translations = {
         comparisonNotifications: "挂载通知",
         comparisonPinnedFolders: "固定文件夹",
         comparisonLaunchLogin: "开机自启",
-        footerRights: "保留所有权利。"
+        footerRights: "保留所有权利。",
+        footerAnalytics: "本网站使用 Cloudflare Web Analytics 收集匿名的聚合访问指标。"
     }
 };
 
