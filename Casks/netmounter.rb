@@ -1,6 +1,6 @@
 cask "netmounter" do
-  version "1.4.1"
-  sha256 "b1439f4b78e3f1f82a5745eb240253e821cd081f8b17134dc3f237f91fda7967"
+  version "1.4.2"
+  sha256 "96307114213b59af853e7671d0ce44f178c840c4e53aa6b0c5be1c8bcd444006"
 
   url "https://github.com/jasine/net-mounter/releases/download/v#{version}/NetMounter.dmg"
   name "NetMounter"
