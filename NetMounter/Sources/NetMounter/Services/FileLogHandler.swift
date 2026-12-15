@@ -131,13 +131,13 @@ private struct OSLogHandler: LogHandler {
         let msg = "\(event.message)"
         switch event.level {
         case .trace, .debug:
-            osLogger.debug("\(msg, privacy: .public)")
+            osLogger.debug("\(msg)")
         case .info, .notice:
-            osLogger.info("\(msg, privacy: .public)")
+            osLogger.info("\(msg)")
         case .warning:
-            osLogger.warning("\(msg, privacy: .public)")
+            osLogger.warning("\(msg)")
         case .error, .critical:
-            osLogger.error("\(msg, privacy: .public)")
+            osLogger.error("\(msg)")
         }
     }
 

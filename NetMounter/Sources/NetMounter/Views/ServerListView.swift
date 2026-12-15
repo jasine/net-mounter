@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import Logging
 
@@ -97,6 +98,9 @@ struct ServerListView: View {
                         }
                     }
                     .padding(.horizontal)
+                        .onReceive(NetworkMonitor.shared.$currentFingerprint.receive(on: DispatchQueue.main)) { _ in
+                            NotificationCenter.default.post(name: .mountStateDidChange, object: nil)
+                        }
                     .padding(.top, 4)
                     .padding(.bottom)
                     .background(
@@ -171,8 +175,6 @@ struct ServerRow: View {
     @State private var animating = false
     @State private var showDeleteConfirm = false
     @State private var showCopied = false
-    let networkPublisher = NetworkMonitor.shared.$currentFingerprint
-    
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             // Status Icon Pill
@@ -381,9 +383,6 @@ struct ServerRow: View {
         .onAppear {
             checkMountStatus()
         }
-        .onReceive(networkPublisher) { fingerprint in
-            handleNetworkChange(fingerprint)
-        }
         .onReceive(NotificationCenter.default.publisher(for: .mountStateDidChange)) { _ in
             checkMountStatus()
         }
@@ -394,16 +393,12 @@ struct ServerRow: View {
             Text("Are you sure you want to delete \"\(server.alias)\"?")
         }
     }
-    
+
     private var statusColor: Color {
         if operation.errorMessage != nil { return .red }
         if operation.isBusy { return .orange }
         if isMounted { return .green }
         return .secondary
-    }
-
-    private func handleNetworkChange(_ fingerprint: NetworkFingerprint?) {
-        checkMountStatus()
     }
 
     private func checkMountStatus() {

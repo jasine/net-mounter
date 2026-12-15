@@ -202,53 +202,62 @@ class AutoMountService: ObservableObject {
 
         logger.info("Starting periodic health check for servers...")
 
-        let serversToCheck = appState.servers.filter {
-            $0.shouldAutoMount(for: currentFingerprint, isVPN: networkMonitor.isVPNRouted(host: $0.hostname))
-        }
-        guard !serversToCheck.isEmpty else { return }
+        let configuredServers = appState.servers.filter(\.hasEnabledAutoMountRules)
+        guard !configuredServers.isEmpty else { return }
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            for server in serversToCheck {
-                guard let self = self else { return }
-                guard let serverURL = URL(string: server.urlString) else { continue }
+            guard let self else { return }
+            var vpnResults: [String: Bool] = [:]
+            for server in configuredServers {
+                vpnResults[server.hostname] = self.networkMonitor.isVPNRouted(host: server.hostname)
+            }
+            let serversToCheck = configuredServers.filter {
+                $0.shouldAutoMount(for: currentFingerprint, isVPN: vpnResults[$0.hostname] ?? false)
+            }
+            self.checkMountedServers(serversToCheck)
+        }
+    }
 
-                if MountingManager.shared.isMountInFlight(server.id) {
-                    logger.debug("Periodic check: \(server.alias) mount already in-flight. Skipping.")
-                    continue
-                }
+    private func checkMountedServers(_ serversToCheck: [ServerConfig]) {
+        for server in serversToCheck {
+            guard let serverURL = URL(string: server.urlString) else { continue }
 
-                if let path = MountingManager.shared.findExistingMountPath(for: serverURL) {
-                    if MountingManager.shared.isMountAlive(path) {
-                        logger.debug("Periodic check: \(server.alias) alive at \(path).")
-                    } else {
-                        DiagnosticsService.shared.breadcrumb(.staleMount)
-                        logger.warning("Periodic check: \(server.alias) is zombie at \(path). Recovering...")
-                        DispatchQueue.main.async {
-                            guard let current = self.eligibleServer(server),
-                                  !(self.appState.serverOperations[current.id]?.isBusy ?? false) else { return }
-                            self.appState.serverOperations[current.id] = .connecting
-                            DispatchQueue.global(qos: .utility).async {
-                                MountingManager.shared.forceUnmount(path: path)
-                                DispatchQueue.main.async {
-                                    guard self.eligibleServer(current) != nil else { return }
-                                    self.appState.serverOperations[current.id] = .idle
-                                    self.attemptMount(current, retryCount: 0, onSuccess: {
-                                        NotificationService.shared.notifyZombieHealed(server: current)
-                                    })
-                                }
+            if MountingManager.shared.isMountInFlight(server.id) {
+                logger.debug("Periodic check: \(server.alias) mount already in-flight. Skipping.")
+                continue
+            }
+
+            if let path = MountingManager.shared.findExistingMountPath(for: serverURL) {
+                if MountingManager.shared.isMountAlive(path) {
+                    logger.debug("Periodic check: \(server.alias) alive at \(path).")
+                } else {
+                    DiagnosticsService.shared.breadcrumb(.staleMount)
+                    logger.warning("Periodic check: \(server.alias) is zombie at \(path). Recovering...")
+                    DispatchQueue.main.async {
+                        guard let current = self.eligibleServer(server),
+                              !(self.appState.serverOperations[current.id]?.isBusy ?? false) else { return }
+                        self.appState.serverOperations[current.id] = .connecting
+                        DispatchQueue.global(qos: .utility).async {
+                            MountingManager.shared.forceUnmount(path: path)
+                            DispatchQueue.main.async {
+                                guard self.eligibleServer(current) != nil else { return }
+                                self.appState.serverOperations[current.id] = .idle
+                                self.attemptMount(current, retryCount: 0, onSuccess: {
+                                    NotificationService.shared.notifyZombieHealed(server: current)
+                                })
                             }
                         }
                     }
-                } else {
-                    logger.warning("Periodic check: \(server.alias) should be mounted but is NOT. Recovering...")
-                    DispatchQueue.main.async {
-                        self.attemptMount(server, retryCount: 0)
-                    }
+                }
+            } else {
+                logger.warning("Periodic check: \(server.alias) should be mounted but is NOT. Recovering...")
+                DispatchQueue.main.async {
+                    self.attemptMount(server, retryCount: 0)
                 }
             }
         }
     }
-    
+
     /// Explicit notification retry, unlike an automatic health check, may resume this server.
     func retryMount(_ serverID: UUID) {
         guard let server = appState.servers.first(where: { $0.id == serverID }) else { return }
@@ -297,7 +306,7 @@ class AutoMountService: ObservableObject {
                                 self.appState.serverOperations[current.id] = .failed(error.localizedDescription, mountPath: nil)
                                 if let mountError = error as? MountError, mountError.isNonRetryable {
                                     self.stoppedAutoMounts[current.id] = fingerprint
-                                    NotificationService.shared.notifyMountFailed(server: current, retries: retryCount)
+                                    NotificationService.shared.notifyMountFailed(server: current)
                                 } else {
                                     self.scheduleRetry(for: current, currentRetryCount: retryCount, lastError: error)
                                 }

@@ -57,10 +57,10 @@ class NotificationService: NSObject, UNUserNotificationCenterDelegate {
              body: String(localized: "\(server.alias) is now connected"))
     }
 
-    func notifyMountFailed(server: ServerConfig, retries: Int = 5) {
+    func notifyMountFailed(server: ServerConfig) {
         send(id: "mount-failed-\(server.id)",
              title: String(localized: "Mount Failed"),
-             body: String(localized: "\(server.alias) failed after \(retries) retries"),
+             body: String(localized: "\(server.alias) could not be mounted automatically"),
              category: Self.categoryWithRetry,
              userInfo: ["serverID": server.id.uuidString])
     }

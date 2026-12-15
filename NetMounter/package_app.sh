@@ -5,7 +5,7 @@ set -euo pipefail
 APP_NAME="NetMounter"
 VERSION="${1:-1.4.1}"
 SIGNING_IDENTITY="${NETMOUNTER_SIGNING_IDENTITY:--}"
-BUILD_DIR=".build/apple/Products/Release"
+BUILD_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
 BINARY_PATH="$BUILD_DIR/$APP_NAME"
 RESOURCE_BUNDLE_PATH="$BUILD_DIR/${APP_NAME}_${APP_NAME}.bundle"
 OUTPUT_DIR="."

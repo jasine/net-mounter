@@ -13,7 +13,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject, NSPopoverD
     var appState: AppState!
     var autoMountService: AutoMountService!
     var sleepWakeManager: SleepWakeManager!
-    private var statusIconTimer: AnyCancellable?
+    private var statusIconGeneration = UUID()
     private var mountStateObserver: AnyCancellable?
     private var fingerprintObserver: AnyCancellable?
     var preventPopoverClose = false
@@ -84,10 +84,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject, NSPopoverD
             button.target = self
         }
 
-        statusIconTimer = Timer.publish(every: 10, on: .main, in: .common)
-            .autoconnect()
-            .sink { [weak self] _ in self?.updateStatusIcon() }
-
         mountStateObserver = NotificationCenter.default
             .publisher(for: .mountStateDidChange)
             .sink { [weak self] _ in self?.updateStatusIcon() }
@@ -104,12 +100,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject, NSPopoverD
     }
 
     private func updateStatusIcon() {
+        let generation = UUID()
+        statusIconGeneration = generation
         let fingerprint = NetworkMonitor.shared.currentFingerprint
         let servers = appState.servers
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let status = AppState.computeMountStatus(servers: servers, fingerprint: fingerprint)
             DispatchQueue.main.async {
-                self?.statusItem.button?.image = NSImage(
+                guard let self, self.statusIconGeneration == generation else { return }
+                self.statusItem.button?.image = NSImage(
                     systemSymbolName: status.iconName,
                     accessibilityDescription: "NetMounter"
                 )
@@ -159,11 +158,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject, NSPopoverD
         let share = params["share"] ?? ""
         let alias = params["alias"] ?? host
 
-        let normalizedShare = share.trimmingCharacters(in: CharacterSet(charactersIn: "/\\")).lowercased()
+        let normalizedShare = share.trimmingCharacters(in: CharacterSet(charactersIn: "/\\"))
         let isDuplicate = appState.servers.contains {
             $0.hostname.lowercased() == host.lowercased()
                 && $0.serverProtocol == proto
-                && $0.normalizedSharePath.lowercased() == normalizedShare
+                && $0.normalizedSharePath.caseInsensitiveCompare(normalizedShare) == .orderedSame
         }
 
         if isDuplicate {

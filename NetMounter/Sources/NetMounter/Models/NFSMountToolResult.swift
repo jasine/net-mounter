@@ -47,6 +47,8 @@ enum NFSMountFailureReason: String {
 
 /// Retain only a closed classification, never server addresses, paths or raw tool output.
 struct NFSMountToolResult {
+    private static let processTimeout: TimeInterval = 60
+
     let status: Int32
     let reason: NFSMountFailureReason
 
@@ -100,6 +102,19 @@ struct NFSMountToolResult {
         }
         try process.run()
         try? pipe.fileHandleForWriting.close()
+        // Kill a hung mount tool; draining below then observes EOF and reaps the process.
+        let watchdog = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        watchdog.schedule(deadline: .now() + processTimeout)
+        let timeoutState = TimeoutState()
+        watchdog.setEventHandler {
+            guard process.isRunning else { return }
+            timeoutState.timedOut = true
+            process.terminate()
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+            }
+        }
+        watchdog.resume()
         // Drain while the tool runs, before waiting for exit, so a full pipe cannot deadlock.
         // Cap retained bytes even when the tool emits much more output; nothing is written to disk.
         var output = Data()
@@ -110,6 +125,10 @@ struct NFSMountToolResult {
             output.append(chunk.prefix(remaining))
         }
         process.waitUntilExit()
+        watchdog.cancel()
+        if timeoutState.timedOut {
+            return Self(status: process.terminationStatus, stderr: "timed out", tool: tool)
+        }
         // A cut-off path may end with an error-like name; classify only complete lines.
         if truncated {
             if let newline = output.lastIndex(of: 0x0A) {
@@ -119,5 +138,15 @@ struct NFSMountToolResult {
             }
         }
         return Self(status: process.terminationStatus, stderr: String(decoding: output, as: UTF8.self), tool: tool)
+    }
+}
+
+private final class TimeoutState {
+    private let lock = NSLock()
+    private var _timedOut = false
+
+    var timedOut: Bool {
+        get { lock.withLock { _timedOut } }
+        set { lock.withLock { _timedOut = newValue } }
     }
 }

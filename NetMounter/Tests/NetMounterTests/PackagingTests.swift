@@ -82,7 +82,16 @@ final class PackagingTests: XCTestCase {
         """.utf8).write(to: xcrun)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: xcrun.path)
         let swift = bin.appendingPathComponent("swift")
-        try Data("#!/bin/bash\nexit 43\n".utf8).write(to: swift)
+        try Data("""
+        #!/bin/bash
+        for arg in "$@"; do
+          if [ "$arg" = "--show-bin-path" ]; then
+            printf '%s\n' "$PWD/.build/apple/Products/Release"
+            exit 0
+          fi
+        done
+        exit 43
+        """.utf8).write(to: swift)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: swift.path)
         return folder
     }

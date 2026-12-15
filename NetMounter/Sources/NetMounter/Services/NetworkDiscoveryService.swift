@@ -8,11 +8,19 @@ private let logger = Logger(label: "NetworkDiscovery")
 // MARK: - Data Models
 
 struct DiscoveredServer: Identifiable, Hashable {
-    let id = UUID()
+    let id: String
     let name: String
     let host: String
     let port: UInt16
     let protocolType: NetworkProtocol
+
+    init(name: String, host: String, port: UInt16, protocolType: NetworkProtocol) {
+        self.name = name
+        self.host = host
+        self.port = port
+        self.protocolType = protocolType
+        self.id = "\(protocolType.rawValue):\(host)"
+    }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(host)
@@ -25,9 +33,10 @@ struct DiscoveredServer: Identifiable, Hashable {
 }
 
 struct DiscoveredShare: Identifiable, Hashable {
-    let id = UUID()
     let name: String
-    let serverID: UUID
+    let serverID: String
+
+    var id: String { "\(serverID):\(name)" }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(name)
@@ -43,10 +52,10 @@ struct DiscoveredShare: Identifiable, Hashable {
 
 class NetworkDiscoveryService: ObservableObject {
     @Published var servers: [DiscoveredServer] = []
-    @Published var shares: [UUID: [DiscoveredShare]] = [:]
+    @Published var shares: [String: [DiscoveredShare]] = [:]
     @Published var isScanning: Bool = false
     @Published var isSubnetScanning: Bool = false
-    @Published var isEnumeratingShares: [UUID: Bool] = [:]
+    @Published var isEnumeratingShares: [String: Bool] = [:]
 
     private var smbBrowser: NWBrowser?
     private var afpBrowser: NWBrowser?
@@ -54,14 +63,17 @@ class NetworkDiscoveryService: ObservableObject {
     private let browserQueue = DispatchQueue(label: "NetworkDiscovery.browser")
 
     // Track pending resolutions to avoid duplicates
-    private var pendingResults: [NWBrowser.Result] = []
     private var resolveConnections: [NWConnection] = []
 
     // Subnet scan state
     private var subnetConnections: [NWConnection] = []
     private var subnetPendingProbes: Int = 0
+    private var subnetProbeQueue: [(host: String, port: UInt16, protocolType: NetworkProtocol)] = []
+    private var subnetNextProbeIndex = 0
+    private let subnetProbeConcurrency = 64
 
     func startScan() {
+        guard !isScanning else { return }
         DiagnosticsService.shared.breadcrumb(.discovery)
         logger.info("Starting network discovery scan")
         DispatchQueue.main.async {
@@ -102,7 +114,6 @@ class NetworkDiscoveryService: ObservableObject {
             conn.cancel()
         }
         resolveConnections.removeAll()
-        pendingResults.removeAll()
 
         DispatchQueue.main.async {
             self.isScanning = false
@@ -137,14 +148,23 @@ class NetworkDiscoveryService: ObservableObject {
 
         browserQueue.async { [weak self] in
             guard let self = self else { return }
-            self.subnetPendingProbes = 254 * probes.count
-            for hostByte in 1...254 {
+            self.subnetProbeQueue = (1...254).flatMap { hostByte in
                 let host = "\(prefix).\(hostByte)"
-                for (proto, port) in probes {
-                    self.probeSubnetHost(host: host, port: port, protocolType: proto)
-                }
+                return probes.map { (host: host, port: $1, protocolType: $0) }
             }
+            self.subnetPendingProbes = self.subnetProbeQueue.count
+            self.subnetNextProbeIndex = 0
+            self.startNextSubnetProbes()
         }
+    }
+
+    private func startNextSubnetProbes() {
+        let endIndex = min(subnetNextProbeIndex + subnetProbeConcurrency, subnetProbeQueue.count)
+        for index in subnetNextProbeIndex..<endIndex {
+            let probe = subnetProbeQueue[index]
+            probeSubnetHost(host: probe.host, port: probe.port, protocolType: probe.protocolType)
+        }
+        subnetNextProbeIndex = endIndex
     }
 
     func stopSubnetScan() {
@@ -155,6 +175,8 @@ class NetworkDiscoveryService: ObservableObject {
             }
             self.subnetConnections.removeAll()
             self.subnetPendingProbes = 0
+            self.subnetProbeQueue.removeAll()
+            self.subnetNextProbeIndex = 0
         }
         DispatchQueue.main.async {
             self.isSubnetScanning = false
@@ -214,7 +236,12 @@ class NetworkDiscoveryService: ObservableObject {
         browserQueue.async { [weak self] in
             guard let self = self, self.subnetPendingProbes > 0 else { return }
             self.subnetPendingProbes -= 1
+            if self.subnetNextProbeIndex < self.subnetProbeQueue.count {
+                self.startNextSubnetProbes()
+            }
             if self.subnetPendingProbes == 0 {
+                self.subnetProbeQueue.removeAll()
+                self.subnetNextProbeIndex = 0
                 DispatchQueue.main.async {
                     self.isSubnetScanning = false
                 }
@@ -417,7 +444,7 @@ class NetworkDiscoveryService: ObservableObject {
             self.isEnumeratingShares[server.id] = true
         }
 
-        NSLog("[Discovery] Enumerating shares on %@ (%@)", server.host, server.name)
+        logger.debug("Enumerating shares")
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let discoveredShares: [DiscoveredShare]
@@ -431,7 +458,7 @@ class NetworkDiscoveryService: ObservableObject {
                 discoveredShares = []
             }
 
-            NSLog("[Discovery] Found %d shares on %@", discoveredShares.count, server.host)
+            logger.info("Share enumeration finished: \(discoveredShares.count) shares")
 
             DispatchQueue.main.async {
                 self?.shares[server.id] = discoveredShares
@@ -440,7 +467,7 @@ class NetworkDiscoveryService: ObservableObject {
         }
     }
 
-    private func enumerateSMBShares(host: String, serverID: UUID) -> [DiscoveredShare] {
+    private func enumerateSMBShares(host: String, serverID: String) -> [DiscoveredShare] {
         let diagnostic = DiagnosticsService.shared.begin(.enumerateShares, protocolType: .smb)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/smbutil")
@@ -455,20 +482,17 @@ class NetworkDiscoveryService: ObservableObject {
             try process.run()
         } catch {
             diagnostic.finish(error: error)
-            NSLog("[Discovery] smbutil launch failed: %@", error.localizedDescription)
+            logger.error("smbutil launch failed: \(error.localizedDescription)")
             return []
         }
 
         // Read pipe data BEFORE waitUntilExit to avoid deadlock if buffer fills
         let outputData = pipe.fileHandleForReading.readDataToEndOfFile()
-        let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+        _ = errorPipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
 
         let output = String(data: outputData, encoding: .utf8) ?? ""
-        let errorOutput = String(data: errorData, encoding: .utf8) ?? ""
-
         diagnostic.finish(error: process.terminationStatus == 0 ? nil : MountError.mountFailed(process.terminationStatus))
-        NSLog("[Discovery] smbutil exit=%d host=%@\nSTDOUT:\n%@\nSTDERR:\n%@", process.terminationStatus, host, output, errorOutput)
 
         // Parse smbutil output. Typical format:
         //     Share           Type       Comment
@@ -505,7 +529,7 @@ class NetworkDiscoveryService: ObservableObject {
         return shares
     }
 
-    private func enumerateNFSExports(host: String, serverID: UUID) -> [DiscoveredShare] {
+    private func enumerateNFSExports(host: String, serverID: String) -> [DiscoveredShare] {
         let diagnostic = DiagnosticsService.shared.begin(.enumerateShares, protocolType: .nfs)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/showmount")
@@ -520,19 +544,17 @@ class NetworkDiscoveryService: ObservableObject {
             try process.run()
         } catch {
             diagnostic.finish(error: error)
-            NSLog("[Discovery] showmount launch failed: %@", error.localizedDescription)
+            logger.error("showmount launch failed: \(error.localizedDescription)")
             return []
         }
 
         let outputData = pipe.fileHandleForReading.readDataToEndOfFile()
-        let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+        _ = errorPipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
 
         let output = String(data: outputData, encoding: .utf8) ?? ""
-        let errorOutput = String(data: errorData, encoding: .utf8) ?? ""
 
         diagnostic.finish(error: process.terminationStatus == 0 ? nil : MountError.mountFailed(process.terminationStatus))
-        NSLog("[Discovery] showmount exit=%d host=%@\nSTDOUT:\n%@\nSTDERR:\n%@", process.terminationStatus, host, output, errorOutput)
 
         // Parse showmount -e output. Typical format:
         //   Exports list on <host>:

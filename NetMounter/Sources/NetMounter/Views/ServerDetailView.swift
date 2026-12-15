@@ -15,6 +15,7 @@ struct ServerDetailView: View {
     @State private var nfsHelperInstalled = PrivilegedMountInstaller.isInstalled()
     @State private var isAuthorizingNFS = false
     @State private var nfsAuthorizationError: String?
+    @State private var mountPath: String?
     
     init(config: ServerConfig? = nil, isNew: Bool? = nil) {
         if let existing = config {
@@ -251,6 +252,13 @@ struct ServerDetailView: View {
         .onChange(of: config.username) { reachability.reset() }
         .onChange(of: password) { reachability.reset() }
         .onChange(of: removeSavedPassword) { reachability.reset() }
+        .onAppear { refreshMountPath() }
+        .onReceive(NetworkMonitor.shared.$currentFingerprint.receive(on: DispatchQueue.main)) { _ in
+            refreshMountPath()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .mountStateDidChange)) { _ in
+            refreshMountPath()
+        }
         .onDisappear { reachability.reset() }
         .alert(String(localized: "Could not authorize NFS mounting", bundle: .module), isPresented: Binding(
             get: { nfsAuthorizationError != nil }, set: { if !$0 { nfsAuthorizationError = nil } }
@@ -284,9 +292,19 @@ struct ServerDetailView: View {
         }
     }
 
-    private var mountPath: String? {
-        guard let url = URL(string: config.urlString) else { return nil }
-        return MountingManager.shared.findExistingMountPath(for: url)
+    private func refreshMountPath() {
+        guard let url = URL(string: config.urlString) else {
+            mountPath = nil
+            return
+        }
+        let expectedURL = config.mountURLString
+        DispatchQueue.global(qos: .utility).async {
+            let path = MountingManager.shared.findExistingMountPath(for: url)
+            DispatchQueue.main.async {
+                guard config.mountURLString == expectedURL else { return }
+                mountPath = path
+            }
+        }
     }
 
     private func pickFolder() {

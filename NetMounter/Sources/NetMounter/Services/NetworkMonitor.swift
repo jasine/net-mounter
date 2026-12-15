@@ -14,6 +14,7 @@ class NetworkMonitor: ObservableObject {
     
     private var monitor: NWPathMonitor?
     private var monitorGeneration = UUID()
+    private let monitorLock = NSLock()
     private let queue = DispatchQueue(label: "NetworkMonitor")
     private var cancellables = Set<AnyCancellable>()
     private let pathSubject = PassthroughSubject<(path: NWPath, generation: UUID), Never>()
@@ -23,7 +24,10 @@ class NetworkMonitor: ObservableObject {
     }
     
     func startMonitoring() {
-        guard monitor == nil else { return }
+        monitorLock.lock()
+        let isMonitoring = monitor != nil
+        monitorLock.unlock()
+        guard !isMonitoring else { return }
         // Setup the pipeline:
         // 1. Receive path update
         // 2. Debounce to avoid rapid fluctuations (e.g. signal changes)
@@ -44,24 +48,34 @@ class NetworkMonitor: ObservableObject {
     /// Old asynchronous gateway lookups cannot publish into the new generation.
     func refreshAfterWake() {
         currentFingerprint = nil
-        if monitor != nil { restartPathMonitor() }
+        monitorLock.lock()
+        let isMonitoring = monitor != nil
+        monitorLock.unlock()
+        if isMonitoring { restartPathMonitor() }
     }
 
     private func restartPathMonitor() {
-        monitor?.cancel()
         let generation = UUID()
+        monitorLock.lock()
+        monitor?.cancel()
         monitorGeneration = generation
         let next = NWPathMonitor()
         monitor = next
+        monitorLock.unlock()
         next.pathUpdateHandler = { [weak self] path in
             self?.pathSubject.send((path, generation))
         }
         next.start(queue: queue)
     }
+
+    private var currentMonitorGeneration: UUID {
+        monitorLock.lock()
+        defer { monitorLock.unlock() }
+        return monitorGeneration
+    }
     
     private func processPathUpdate(_ path: NWPath, generation: UUID) {
         var ssid: String? = nil
-        let bssid: String? = nil
         var interfaceType: InterfaceType = .other
 
         // This runs on 'queue' (background), so XPC calls here won't block Main
@@ -71,7 +85,6 @@ class NetworkMonitor: ObservableObject {
             let client = CWWiFiClient.shared()
             if let interface = client.interface() {
                 ssid = interface.ssid()
-                // bssid = interface.bssid() // Ignore BSSID to avoid flapping when roaming
             }
         } else if path.usesInterfaceType(.wiredEthernet) {
             interfaceType = .wired
@@ -80,7 +93,7 @@ class NetworkMonitor: ObservableObject {
         // If we are disconnected
         if path.status != .satisfied {
             DispatchQueue.main.async { [weak self] in
-                guard let self = self, self.monitorGeneration == generation else { return }
+                guard let self = self, self.currentMonitorGeneration == generation else { return }
                 self.currentPath = path
                 if self.currentFingerprint != nil {
                     self.currentFingerprint = nil
@@ -95,14 +108,14 @@ class NetworkMonitor: ObservableObject {
             DispatchQueue.global(qos: .utility).async { [weak self] in
                 let gatewayMac = Self.getDefaultGatewayMAC()
                 let fingerprint = NetworkFingerprint(
-                    ssid: ssid, bssid: bssid,
+                    ssid: ssid,
                     gatewayMac: gatewayMac, interfaceType: interfaceType
                 )
                 self?.publishFingerprint(fingerprint, path: path, generation: generation)
             }
         } else {
             let fingerprint = NetworkFingerprint(
-                ssid: ssid, bssid: bssid,
+                ssid: ssid,
                 gatewayMac: nil, interfaceType: interfaceType
             )
             publishFingerprint(fingerprint, path: path, generation: generation)
@@ -111,7 +124,7 @@ class NetworkMonitor: ObservableObject {
 
     private func publishFingerprint(_ fingerprint: NetworkFingerprint, path: NWPath, generation: UUID) {
         DispatchQueue.main.async { [weak self] in
-            guard let self = self, self.monitorGeneration == generation else { return }
+            guard let self = self, self.currentMonitorGeneration == generation else { return }
             self.currentPath = path
             if self.currentFingerprint != fingerprint {
                 self.currentFingerprint = fingerprint
@@ -178,8 +191,9 @@ class NetworkMonitor: ObservableObject {
         process.standardError = FileHandle.nullDevice
         do {
             try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
-            return String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            return String(data: data, encoding: .utf8) ?? ""
         } catch {
             return ""
         }

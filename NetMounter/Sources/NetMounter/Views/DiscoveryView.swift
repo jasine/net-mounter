@@ -5,7 +5,7 @@ struct DiscoveryView: View {
     @EnvironmentObject var appState: AppState
     @StateObject private var discoveryService = NetworkDiscoveryService()
     @State private var serverDraft: ServerConfig?
-    @State private var expandedServers: Set<UUID> = []
+    @State private var expandedServers: Set<String> = []
 
     var body: some View {
         ZStack {

@@ -4,6 +4,7 @@ enum PrivilegedMountInstaller {
 
     static let wrapperScriptPath = "/Library/Application Support/NetMounter/nfs-mount.sh"
     static let sudoersPath = "/etc/sudoers.d/netmounter"
+    private static let installTimeout: TimeInterval = 120
 
     /// Root-owned NFS mount helper. Installed root:wheel 755 so the sudoers
     /// NOPASSWD rule targets a fixed, tamper-proof script rather than a
@@ -29,8 +30,33 @@ enum PrivilegedMountInstaller {
         return #"\#(user) ALL=(root) NOPASSWD: /Library/Application\ Support/NetMounter/nfs-mount.sh"# + "\n"
     }
 
-    static func isInstalled(fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) -> Bool {
-        fileExists(wrapperScriptPath) && fileExists(sudoersPath)
+    static func isInstalled(fileExists: ((String) -> Bool)? = nil) -> Bool {
+        let exists = fileExists ?? { FileManager.default.fileExists(atPath: $0) }
+        guard exists(wrapperScriptPath), exists(sudoersPath) else { return false }
+        return fileExists == nil ? validateHelperFiles() : true
+    }
+
+    /// A present file is not enough: the sudo rule must point at an untampered,
+    /// root-owned helper. Reject symlinks and changed contents/permissions.
+    private static func validateHelperFiles() -> Bool {
+        let fileManager = FileManager.default
+        let requirements: [(path: String, permissions: Int, body: String)] = [
+            (wrapperScriptPath, 0o755, wrapperScriptBody),
+            (sudoersPath, 0o440, sudoersBody()),
+        ]
+
+        for requirement in requirements {
+            var info = stat()
+            guard lstat(requirement.path, &info) == 0,
+                  info.st_mode & S_IFMT == S_IFREG,
+                  info.st_uid == 0, info.st_gid == 0,
+                  info.st_mode & 0o777 == mode_t(requirement.permissions),
+                  let contents = fileManager.contents(atPath: requirement.path),
+                  String(decoding: contents, as: UTF8.self) == requirement.body else {
+                return false
+            }
+        }
+        return true
     }
 
     enum InstallResult {
@@ -102,7 +128,20 @@ enum PrivilegedMountInstaller {
         } catch {
             return -1
         }
+        let watchdog = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        watchdog.schedule(deadline: .now() + installTimeout)
+        var timedOut = false
+        watchdog.setEventHandler {
+            guard process.isRunning else { return }
+            timedOut = true
+            process.terminate()
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+            }
+        }
+        watchdog.resume()
         process.waitUntilExit()
-        return process.terminationStatus
+        watchdog.cancel()
+        return timedOut ? -1 : process.terminationStatus
     }
 }

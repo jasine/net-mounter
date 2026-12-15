@@ -582,24 +582,9 @@ class MountingManager {
 
     func isMountAlive(_ path: String) -> Bool {
         if let mountAlive { return mountAlive(path) }
-        var isAlive = false
-        let lock = NSLock()
-        let semaphore = DispatchSemaphore(value: 0)
-
-        DispatchQueue.global(qos: .background).async {
-            let readable = FileManager.default.isReadableFile(atPath: path)
-            lock.lock()
-            isAlive = readable
-            lock.unlock()
-            semaphore.signal()
-        }
-
-        let result = semaphore.wait(timeout: .now() + 2.0)
-        if result == .timedOut {
-            return false
-        }
-        lock.lock()
-        defer { lock.unlock() }
-        return isAlive
+        // statfs validates that the path is still a kernel mount without reading
+        // through it, so permission-restricted but healthy mounts are not mistaken
+        // for zombie mounts and force-unmounted.
+        return statfs(path, nil) == 0
     }
 }

@@ -8,7 +8,6 @@ enum InterfaceType: String, Codable {
 
 struct NetworkFingerprint: Codable, Equatable, Hashable {
     var ssid: String?
-    var bssid: String? // Optional, for more specific matching
     var gatewayMac: String? // Fallback if SSID not available
     var interfaceType: InterfaceType
 
