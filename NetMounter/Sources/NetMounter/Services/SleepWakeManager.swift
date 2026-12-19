@@ -28,7 +28,8 @@ class SleepWakeManager {
     init(appState: AppState, networkMonitor: NetworkMonitor, autoMountService: AutoMountService,
          observeWorkspace: Bool = true, unmountTimeout: TimeInterval = 3, wakeTimeout: TimeInterval = 30,
          captureMounts: @escaping ([ServerConfig]) -> [MountSnapshot] = {
-             MountingManager.shared.getAllNetworkMounts(matching: $0)
+             // Leave shares that are not configured in NetMounter alone.
+             MountingManager.shared.getAllNetworkMounts(matching: $0).filter { $0.serverID != nil }
          },
          unmount: @escaping (String, @escaping (Error?) -> Void) -> Void = { path, done in
              MountingManager.shared.unmount(mountPath: path, completion: done)
