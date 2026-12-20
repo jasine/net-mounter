@@ -585,6 +585,8 @@ class MountingManager {
         // statfs validates that the path is still a kernel mount without reading
         // through it, so permission-restricted but healthy mounts are not mistaken
         // for zombie mounts and force-unmounted.
-        return statfs(path, nil) == 0
+        // The buffer is mandatory: passing nil always fails with EFAULT.
+        var info = statfs()
+        return statfs(path, &info) == 0
     }
 }
