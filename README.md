@@ -124,11 +124,12 @@ NetMounter automatically detects when your servers are routed through a VPN:
 
 ## 😴 Sleep/Wake Reconnect
 
-Recover network mounts after waking from sleep:
+Recover configured network mounts after waking from sleep:
 
-- Before sleep: pauses automatic mounting and starts non-blocking graceful unmounts, with force-unmount fallback
+- Before sleep: pauses automatic mounting and starts non-blocking graceful unmounts for configured shares, with force-unmount fallback
+- Shares mounted outside NetMounter are left untouched
 - After wake: refreshes network detection and waits for pending cleanup before reconnecting
-- Configured servers reuse their saved Keychain credentials; unmanaged mounts reuse session/guest access without showing a server login dialog
+- Configured servers reuse their saved Keychain credentials without showing a server login dialog
 - Includes a 30-second timeout for network recovery with notification on failure
 
 ## 🔗 URL Scheme Sharing
