@@ -43,6 +43,9 @@ release:
 	@if [ -n "$$(git status --porcelain)" ]; then echo "Error: working tree is dirty. Commit or stash first."; exit 1; fi
 	@if git rev-parse "v$(VERSION)" >/dev/null 2>&1; then echo "Error: tag v$(VERSION) already exists."; exit 1; fi
 	@if [ "$$(git symbolic-ref --short HEAD)" != "main" ]; then echo "Error: releases must run from main."; exit 1; fi
+	@if [ -z "$$NETMOUNTER_SIGNING_IDENTITY" ]; then echo "Error: NETMOUNTER_SIGNING_IDENTITY is required. Example: Developer ID Application: Your Name (TEAMID)"; exit 1; fi
+	@if [ -z "$$NETMOUNTER_NOTARY_PROFILE" ]; then echo "Error: NETMOUNTER_NOTARY_PROFILE is required. Example: NetMounterNotary"; exit 1; fi
+	@if ! security find-identity -v -p codesigning | grep -F -- "$$NETMOUNTER_SIGNING_IDENTITY" >/dev/null; then echo "Error: signing identity not found in keychain: $$NETMOUNTER_SIGNING_IDENTITY"; exit 1; fi
 	@echo "OK"
 	@echo ""
 	@# 2. Update version in package_app.sh (Info.plist source of truth)
@@ -56,28 +59,34 @@ release:
 	@echo ""
 	@# 5. Build, package, DMG
 	@echo "--- Building ---"
-	$(MAKE) dmg VERSION=$(VERSION)
+	NETMOUNTER_SIGNING_IDENTITY="$(NETMOUNTER_SIGNING_IDENTITY)" $(MAKE) dmg VERSION=$(VERSION)
 	@echo ""
-	@# 6. Update Cask sha256
+	@# 6. Notarize and staple the DMG
+	@echo "--- Notarizing and stapling ---"
+	xcrun notarytool submit NetMounter.dmg --keychain-profile "$(NETMOUNTER_NOTARY_PROFILE)" --wait
+	xcrun stapler staple NetMounter.dmg
+	xcrun stapler validate NetMounter.dmg
+	@echo ""
+	@# 7. Update Cask sha256
 	@echo "--- Updating Cask sha256 ---"
 	@SHA256=$$(shasum -a 256 NetMounter.dmg | cut -d' ' -f1) && \
 	sed -i '' "s/sha256 \"[^\"]*\"/sha256 \"$$SHA256\"/" ../Casks/netmounter.rb && \
 	echo "sha256: $$SHA256"
 	@echo ""
-	@# 7. Commit version bump
+	@# 8. Commit version bump
 	@echo "--- Committing ---"
 	@git add package_app.sh ../docs/index.html ../docs/script.js ../Casks/netmounter.rb
 	@git commit -m "release: v$(VERSION)"
 	@echo ""
-	@# 8. Tag
+	@# 9. Tag
 	@echo "--- Tagging v$(VERSION) ---"
 	@git tag "v$(VERSION)"
 	@echo ""
-	@# 9. Push
+	@# 10. Push
 	@echo "--- Pushing ---"
 	@git push origin main "v$(VERSION)"
 	@echo ""
-	@# 10. GitHub Release
+	@# 11. GitHub Release
 	@echo "--- Creating GitHub Release ---"
 	@PREV_TAG=$$(git tag --sort=-v:refname | sed -n '2p') && \
 	CHANGES=$$(git log --pretty=format:"- %s" "$$PREV_TAG..v$(VERSION)" -- . ../docs ../Casks | grep -v "^- release:") && \
@@ -85,7 +94,7 @@ release:
 		--title "NetMounter v$(VERSION)" \
 		--notes "$$(printf '## NetMounter v$(VERSION)\n\n### Changes\n'"$$CHANGES"'\n\n### Install via Homebrew\n```bash\nbrew tap jasine/tap\nbrew install --cask netmounter\n```')"
 	@echo ""
-	@# 11. Update Homebrew tap
+	@# 12. Update Homebrew tap
 	@echo "--- Updating Homebrew tap ---"
 	@CASK_CONTENT=$$(cat ../Casks/netmounter.rb) && \
 	gh api repos/jasine/homebrew-tap/contents/Casks/netmounter.rb \
