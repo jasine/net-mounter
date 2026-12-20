@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import CoreWLAN
+import SystemConfiguration
 import Combine
 import Logging
 
@@ -140,8 +141,34 @@ class NetworkMonitor: ObservableObject {
         candidates.first { FileManager.default.fileExists(atPath: $0) }
     }
 
-    /// Resolve the default gateway's MAC address via `arp` for network fingerprinting.
+    /// Resolve the default gateway's MAC address for network fingerprinting.
+    /// Prefers SystemConfiguration: on recent macOS `arp` can report "no entry" to apps.
     private static func getDefaultGatewayMAC() -> String? {
+        // configd may publish the resolved address shortly after the path becomes satisfied.
+        for attempt in 0..<5 {
+            if attempt > 0 { Thread.sleep(forTimeInterval: 1) }
+            if let mac = systemConfigurationGatewayMAC() { return mac }
+        }
+        return arpGatewayMAC()
+    }
+
+    private static func systemConfigurationGatewayMAC() -> String? {
+        guard let store = SCDynamicStoreCreate(nil, "NetMounter" as CFString, nil, nil),
+              let global = SCDynamicStoreCopyValue(store, "State:/Network/Global/IPv4" as CFString) as? [String: Any],
+              let service = global["PrimaryService"] as? String,
+              let ipv4 = SCDynamicStoreCopyValue(store, "State:/Network/Service/\(service)/IPv4" as CFString) as? [String: Any],
+              let mac = ipv4["ARPResolvedHardwareAddress"] as? String else { return nil }
+        return normalizedMAC(mac)
+    }
+
+    /// Matches the `arp` notation (no leading zeros) used by already saved rules.
+    static func normalizedMAC(_ mac: String) -> String? {
+        let bytes = mac.split(separator: ":").compactMap { UInt8($0, radix: 16) }
+        guard bytes.count == 6 else { return nil }
+        return bytes.map { String($0, radix: 16) }.joined(separator: ":")
+    }
+
+    private static func arpGatewayMAC() -> String? {
         guard let routePath = resolveCommand(["/sbin/route", "/usr/sbin/route"]) else { return nil }
         guard let arpPath = resolveCommand(["/usr/sbin/arp", "/sbin/arp"]) else { return nil }
 
