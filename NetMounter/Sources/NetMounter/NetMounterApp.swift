@@ -13,8 +13,10 @@ struct NetMounterApp: App {
 
     var body: some Scene {
         Settings {
-            Text("Settings Window (Placeholder)")
-                .padding()
+            EmptyView()
+        }
+        .commands {
+            CommandGroup(replacing: .appSettings) { }
         }
     }
 }

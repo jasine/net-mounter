@@ -35,6 +35,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject, NSPopoverD
             return
         }
         #endif
+        // SwiftUI opens its Settings scene by default when it is the only scene.
+        // We provide settings in the popover, so hide this generated placeholder.
+        NSApplication.shared.windows
+            .filter { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
+            .forEach { $0.orderOut(nil) }
+
         DiagnosticsService.shared.startIfEnabled()
         DiagnosticsService.shared.breadcrumb(.launch)
         NSAppleEventManager.shared().setEventHandler(
