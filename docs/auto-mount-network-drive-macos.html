@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How to Auto-Mount Network Drives on macOS - NetMounter</title>
+    <meta name="description" content="A practical guide to auto-mounting SMB, NFS, AFP and WebDAV network drives on macOS with NetMounter. Configure network-aware mounts, VPN routing, sleep/wake reconnect and Keychain storage.">
+    <link rel="canonical" href="https://mounter.context-tech.com/auto-mount-network-drive-macos.html">
+    <meta name="description" content="Learn how to auto-mount SMB, NFS, AFP and WebDAV network drives on macOS with NetMounter. Set network rules, reconnect after sleep, and stay connected over VPN.">
+    <meta name="application-name" content="NetMounter">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="NetMounter">
+    <meta property="og:title" content="How to Auto-Mount Network Drives on macOS">
+    <meta property="og:description" content="Use NetMounter to auto-mount SMB, NFS, AFP and WebDAV shares by network, VPN route and sleep/wake state.">
+    <meta property="og:url" content="https://mounter.context-tech.com/auto-mount-network-drive-macos.html">
+    <meta property="og:image" content="https://mounter.context-tech.com/assets/social-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="NetMounter app icon and supported macOS network protocols">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="How to Auto-Mount Network Drives on macOS - NetMounter">
+    <meta name="twitter:description" content="Auto-mount SMB, NFS, AFP and WebDAV network drives on macOS. Network-aware, VPN-aware, and sleep/wake-safe.">
+    <meta name="twitter:image" content="https://mounter.context-tech.com/assets/social-card.png">
+    <link rel="canonical" href="https://mounter.context-tech.com/auto-mount-network-drive-macos.html">
+    <link rel="icon" type="image/png" href="./assets/logo.png?v=3">
+    <link rel="stylesheet" href="style.css">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "How to Auto-Mount Network Drives on macOS",
+      "description": "A practical guide to auto-mounting SMB, NFS, AFP and WebDAV network drives on macOS with NetMounter.",
+      "url": "https://mounter.context-tech.com/auto-mount-network-drive-macos.html",
+      "image": "https://mounter.context-tech.com/assets/social-card.png",
+      "author": { "@type": "Organization", "name": "Context Tech" }
+    }
+    </script>
+</head>
+<body>
+    <div class="background-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <nav class="glass-nav">
+        <div class="logo">
+            <img src="./assets/logo.png?v=3" alt="NetMounter Logo">
+            <span>NetMounter</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Home</a>
+            <a href="https://github.com/jasine/net-mounter" class="nav-link">GitHub</a>
+            <a href="https://github.com/jasine/net-mounter/releases/latest/download/NetMounter.dmg" class="glass-button small">Download</a>
+        </div>
+    </nav>
+
+    <main>
+        <section class="hero">
+            <div class="hero-content">
+                <h1>Auto-mount network drives on macOS</h1>
+                <p>Use NetMounter to mount SMB, NFS, AFP and WebDAV shares automatically when you join the right network, VPN route, or wake your Mac.</p>
+                <div class="cta-group">
+                    <a href="https://github.com/jasine/net-mounter/releases/latest/download/NetMounter.dmg" class="glass-button primary">Download for macOS</a>
+                    <a href="/" class="glass-button">Home</a>
+                </div>
+                <div class="brew-install" style="margin-top: 1rem;">
+                    <code>brew tap jasine/tap && brew install --cask netmounter</code>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="glass-card mockup">
+                    <div class="mockup-header">
+                        <div class="traffic-lights"><span></span><span></span><span></span></div>
+                        <div class="mockup-title">Auto-Mount Rules</div>
+                    </div>
+                    <div class="mockup-body">
+                        <div class="mockup-row">
+                            <div class="mockup-status-icon green"><span class="server-icon">🏠</span></div>
+                            <div class="mockup-text">
+                                <div class="mockup-row-title">Home NAS</div>
+                                <div class="mockup-row-subtitle">SSID: Home · SMB · mounted</div>
+                            </div>
+                        </div>
+                        <div class="mockup-row">
+                            <div class="mockup-status-icon orange"><span class="server-icon">🏢</span></div>
+                            <div class="mockup-text">
+                                <div class="mockup-row-title">Studio Files</div>
+                                <div class="mockup-row-subtitle">SSID: Office · SMB · waiting</div>
+                            </div>
+                        </div>
+                        <div class="mockup-row">
+                            <div class="mockup-status-icon green"><span class="server-icon">☁️</span></div>
+                            <div class="mockup-text">
+                                <div class="mockup-row-title">Team Archive</div>
+                                <div class="mockup-row-subtitle">VPN route · WebDAV · mounted</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2 style="text-align:center;">Why automate network mounts?</h2>
+            <div class="features">
+                <div class="feature-card glass-card">
+                    <div class="icon">🤖</div>
+                    <h3>Network-aware mounting</h3>
+                    <p>Bind each share to a Wi-Fi SSID or wired network so it appears when needed and stays off when not relevant.</p>
+                </div>
+                <div class="feature-card glass-card">
+                    <div class="icon">🌐</div>
+                    <h3>VPN-aware routes</h3>
+                    <p>NetMounter watches routing changes and mounts servers when their traffic is actually reachable through the VPN.</p>
+                </div>
+                <div class="feature-card glass-card">
+                    <div class="icon">😴</div>
+                    <h3>Sleep and wake recovery</h3>
+                    <p>Gracefully disconnect before sleep, then reconnect configured shares after your Mac wakes and the network returns.</p>
+                </div>
+                <div class="feature-card glass-card">
+                    <div class="icon">📡</div>
+                    <h3>Server discovery</h3>
+                    <p>Find SMB, AFP and NFS servers with Bonjour/mDNS, or scan your local subnet when a host does not advertise itself.</p>
+                </div>
+                <div class="feature-card glass-card">
+                    <div class="icon">🔐</div>
+                    <h3>Keychain storage</h3>
+                    <p>Passwords are stored in the macOS Keychain, not in plain configuration files or URLs.</p>
+                </div>
+                <div class="feature-card glass-card">
+                    <div class="icon">🔗</div>
+                    <h3>Team setup links</h3>
+                    <p>Share server settings with a `netmounter://` link. Credentials are never included in the URL.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="protocols">
+            <h2>Supported protocols</h2>
+            <div class="protocol-grid">
+                <div class="protocol-card glass-card">
+                    <div class="protocol-icon">📁</div>
+                    <h3>SMB</h3>
+                    <p>Windows and NAS file sharing</p>
+                </div>
+                <div class="protocol-card glass-card">
+                    <div class="protocol-icon">🐧</div>
+                    <h3>NFS</h3>
+                    <p>Linux and Unix file sharing</p>
+                </div>
+                <div class="protocol-card glass-card">
+                    <div class="protocol-icon">🍎</div>
+                    <h3>AFP</h3>
+                    <p>Apple file sharing (legacy)</p>
+                </div>
+                <div class="protocol-card glass-card">
+                    <div class="protocol-icon">🌐</div>
+                    <h3>WebDAV</h3>
+                    <p>Nextcloud, ownCloud and more</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 NetMounter. All rights reserved.</p>
+        <p><a href="https://www.context-tech.com" target="_blank" rel="noopener">Context Tech</a></p>
+    </footer>
+</body>
+</html>
