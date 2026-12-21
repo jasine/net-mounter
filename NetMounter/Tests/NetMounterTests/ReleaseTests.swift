@@ -56,7 +56,9 @@ final class ReleaseTests: XCTestCase {
         esac
         exit 0
         """
-        for (name, script) in ["git": git, "gh": "#!/bin/sh\nexit 0\n"] {
+        let security = "#!/bin/sh\nif [ \"$1\" = find-identity ]; then printf '  1) ABCDEF1234567890ABCDEF1234567890ABCDEF12 \"Developer ID Application: Test (TEST)\"\\n'; fi\n"
+        let xcrun = "#!/bin/sh\nexit 0\n"
+        for (name, script) in ["git": git, "gh": "#!/bin/sh\nexit 0\n", "security": security, "xcrun": xcrun] {
             let file = root.appendingPathComponent("bin/\(name)")
             try script.write(to: file, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
@@ -71,6 +73,8 @@ final class ReleaseTests: XCTestCase {
         process.currentDirectoryURL = root.appendingPathComponent("NetMounter")
         var environment = ProcessInfo.processInfo.environment
         environment["PATH"] = root.appendingPathComponent("bin").path + ":/usr/bin:/bin:/usr/sbin"
+        environment["NETMOUNTER_SIGNING_IDENTITY"] = "Developer ID Application: Test (TEST)"
+        environment["NETMOUNTER_NOTARY_PROFILE"] = "NetMounterNotary"
         process.environment = environment
         let pipe = Pipe()
         process.standardOutput = pipe
