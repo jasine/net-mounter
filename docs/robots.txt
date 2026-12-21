@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mounter.context-tech.com/sitemap.xml
