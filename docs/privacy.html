@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy & Security - NetMounter</title>
+    <meta name="description" content="How NetMounter handles passwords, server configuration, diagnostic data, and macOS Keychain permissions.">
+    <link rel="canonical" href="https://mounter.context-tech.com/privacy.html">
+    <link rel="icon" type="image/png" href="./assets/logo.png?v=3">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="background-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <nav class="glass-nav">
+        <div class="logo">
+            <img src="./assets/logo.png?v=3" alt="NetMounter Logo">
+            <span>NetMounter</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Home</a>
+            <a href="https://github.com/jasine/net-mounter" class="nav-link">GitHub</a>
+            <a href="https://github.com/jasine/net-mounter/releases/latest/download/NetMounter.dmg" class="glass-button small">Download</a>
+        </div>
+    </nav>
+
+    <main>
+        <section class="hero" style="margin-bottom:60px;">
+            <div class="hero-content">
+                <h1>Privacy &amp; security</h1>
+                <p>NetMounter is designed to keep credentials and server details local. The app only sends limited diagnostics when enabled.</p>
+                <div class="cta-group">
+                    <a href="/" class="glass-button">Back to site</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="features">
+            <div class="feature-card glass-card">
+                <div class="icon">🔐</div>
+                <h3>Server credentials</h3>
+                <p>Server passwords are stored in the macOS Keychain. They are not written into plain JSON configuration files or `netmounter://` share links.</p>
+            </div>
+            <div class="feature-card glass-card">
+                <div class="icon">🧾</div>
+                <h3>Local configuration</h3>
+                <p>Server addresses, share settings, automation rules and pinned folders are stored locally on your Mac.</p>
+            </div>
+            <div class="feature-card glass-card">
+                <div class="icon">📊</div>
+                <h3>Website analytics</h3>
+                <p>The website uses Cloudflare Web Analytics for anonymous, cookieless aggregate traffic metrics.</p>
+            </div>
+            <div class="feature-card glass-card">
+                <div class="icon">🛠️</div>
+                <h3>Diagnostics</h3>
+                <p>Diagnostic collection is on by default and can be turned off in Settings → Diagnostics → Share diagnostic data.</p>
+            </div>
+            <div class="feature-card glass-card">
+                <div class="icon">🚫</div>
+                <h3>What is not forwarded</h3>
+                <p>Passwords, server addresses, share paths and raw logs are not sent to Sentry.</p>
+            </div>
+            <div class="feature-card glass-card">
+                <div class="icon">📖</div>
+                <h3>More details</h3>
+                <p>See the repository documentation for the current implementation and limitations.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 NetMounter. All rights reserved.</p>
+        <p><a href="https://www.context-tech.com" target="_blank" rel="noopener">Context Tech</a></p>
+    </footer>
+</body>
+</html>
