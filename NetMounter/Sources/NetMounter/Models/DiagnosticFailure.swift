@@ -9,6 +9,7 @@ struct DiagnosticFailure {
     let expected: Bool
     let nfsReason: NFSMountFailureReason?
     let nfsTool: NFSMountTool?
+    let diskutilReason: UnmountFailureReason?
 
     init(_ error: Error) {
         expected = Self.isExpected(error)
@@ -18,6 +19,11 @@ struct DiagnosticFailure {
         } else {
             nfsReason = nil
             nfsTool = nil
+        }
+        if let error = error as? UnmountError, case .toolFailed(_, let reason) = error {
+            diskutilReason = reason
+        } else {
+            diskutilReason = nil
         }
         switch error {
         case let error as MountError:
@@ -34,7 +40,7 @@ struct DiagnosticFailure {
             case .authenticationFailed: family = "authentication_failed"; code = 0
             }
         case let error as UnmountError:
-            switch error { case .toolFailed(let value): family = "diskutil"; code = Int(value) }
+            switch error { case .toolFailed(let value, _): family = "diskutil"; code = Int(value) }
         case let error as KeychainManager.ReadError:
             switch error { case .status(let value): family = "keychain"; code = Int(value) }
         case let error as ConnectionError:

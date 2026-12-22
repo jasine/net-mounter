@@ -74,7 +74,7 @@
 "Diagnostic test queued. Delivery depends on network availability." = "诊断测试已进入发送队列，是否送达取决于网络状况。";
 
 /* Unified server credentials */
-"macOS could not validate this application while reading Keychain. Use a trusted, consistently signed build. Your saved password has not been changed." = "macOS 读取钥匙链时未能验证此应用。请使用可信且签名一致的版本。已保存的密码没有被更改。";
+"macOS could not validate this application's code signature while reading Keychain (missing entitlement). Reinstall a trusted, consistently signed build. Your saved password has not been changed." = "macOS 读取钥匙串时未能验证此应用的代码签名（缺少授权）。请重新安装可信且签名一致的版本。已保存的密码没有被更改。";
 "Enter the server password once. It is saved in Keychain and reused when connecting." = "首次输入服务器密码后会保存到钥匙链，后续连接会自动使用。";
 
 /* NFS user mounts and reserved-port compatibility */

@@ -31,8 +31,8 @@ enum MountError: LocalizedError, Equatable {
             return "Missing share name. Enter the share/export path for this server."
         case .timedOut:
             return String(localized: "Mount timed out while waiting for macOS or the server. Automatic retries are paused; try mounting again manually.", bundle: .module)
-        case .keychainReadFailed(let status) where status == errSecCSBadObjectFormat || status == errSecCSReqFailed:
-            return String(localized: "macOS could not validate this application while reading Keychain. Use a trusted, consistently signed build. Your saved password has not been changed.", bundle: .module)
+        case .keychainReadFailed(let status) where status == errSecCSBadObjectFormat || status == errSecCSReqFailed || status == errSecMissingEntitlement:
+            return String(localized: "macOS could not validate this application's code signature while reading Keychain (missing entitlement). Reinstall a trusted, consistently signed build. Your saved password has not been changed.", bundle: .module)
         case .keychainReadFailed:
             return String(localized: "The saved password could not be read from Keychain. Allow access, unlock Keychain, or save the password again.", bundle: .module)
         case .cancellationFailed:
@@ -77,11 +77,20 @@ enum MountError: LocalizedError, Equatable {
 }
 
 enum UnmountError: LocalizedError, Equatable {
-    case toolFailed(Int32)
+    case toolFailed(Int32, reason: UnmountFailureReason = .unknown)
 
     var errorDescription: String? {
         switch self {
-        case .toolFailed(let status): return "diskutil could not unmount the volume (exit status \(status))."
+        case .toolFailed(let status, .volumeBusy):
+            return "diskutil could not unmount the volume (exit status \(status)): the volume is in use by another process."
+        case .toolFailed(let status, .permissionDenied):
+            return "diskutil could not unmount the volume (exit status \(status)): permission denied."
+        case .toolFailed(let status, .notFound):
+            return "diskutil could not unmount the volume (exit status \(status)): the volume was not found."
+        case .toolFailed(let status, .timeout):
+            return "diskutil could not unmount the volume (exit status \(status)): the request timed out."
+        case .toolFailed(let status, .unknown):
+            return "diskutil could not unmount the volume (exit status \(status))."
         }
     }
 }
@@ -309,11 +318,33 @@ class MountingManager {
             process.executableURL = URL(fileURLWithPath: "/usr/sbin/diskutil")
             process.arguments = arguments
             process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
+            // Drain stderr while the tool runs so a full pipe cannot deadlock; retain a
+            // bounded prefix for classification only. Nothing is logged or forwarded raw.
+            let stderrPipe = Pipe()
+            process.standardError = stderrPipe
+            var stderrData = Data()
+            let stderrLock = NSLock()
+            stderrPipe.fileHandleForReading.readabilityHandler = { handle in
+                let chunk = handle.availableData
+                if chunk.isEmpty {
+                    handle.readabilityHandler = nil
+                    return
+                }
+                stderrLock.lock()
+                if stderrData.count < 16_384 { stderrData.append(chunk) }
+                stderrLock.unlock()
+            }
+            var environment = ProcessInfo.processInfo.environment
+            environment["LC_ALL"] = "C"
+            process.environment = environment
             do {
                 try process.run()
+                try? stderrPipe.fileHandleForWriting.close()
                 process.waitUntilExit()
-                error = process.terminationStatus == 0 ? nil : UnmountError.toolFailed(process.terminationStatus)
+                stderrPipe.fileHandleForReading.readabilityHandler = nil
+                try? stderrPipe.fileHandleForWriting.close()
+                let retained = stderrLock.withLock { stderrData }
+                error = process.terminationStatus == 0 ? nil : UnmountError.toolFailed(process.terminationStatus, reason: UnmountFailureReason(status: process.terminationStatus, stderr: String(decoding: retained, as: UTF8.self)))
             } catch let launchError { error = launchError }
         }
         // A racing successful unmount makes a tool's nonzero exit harmless.

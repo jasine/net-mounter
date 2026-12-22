@@ -157,7 +157,7 @@ final class DiagnosticsService {
 
     private func capture(_ operation: DiagnosticOperation, failure: DiagnosticFailure, duration: TimeInterval,
                          protocolType: NetworkProtocol?, automatic: Bool?, span: Span) {
-        let key = "\(operation.rawValue):\(failure.family):\(failure.code):\(protocolType?.rawValue ?? "none"):\(failure.nfsReason?.rawValue ?? "none"):\(failure.nfsTool?.rawValue ?? "none")"
+        let key = "\(operation.rawValue):\(failure.family):\(failure.code):\(protocolType?.rawValue ?? "none"):\(failure.nfsReason?.rawValue ?? "none"):\(failure.nfsTool?.rawValue ?? "none"):\(failure.diskutilReason?.rawValue ?? "none")"
         let now = ProcessInfo.processInfo.systemUptime
         lastFailures = lastFailures.filter { now - $0.value < 60 }
         if operation != .verification {
@@ -172,9 +172,13 @@ final class DiagnosticsService {
                       "error_code": String(failure.code)]
         if let reason = failure.nfsReason { event.tags?["nfs_reason"] = reason.rawValue }
         if let tool = failure.nfsTool { event.tags?["nfs_tool"] = tool.rawValue }
+        if let reason = failure.diskutilReason { event.tags?["diskutil_reason"] = reason.rawValue }
         if let protocolType { event.tags?["protocol"] = protocolType.rawValue }
         if let automatic { event.tags?["trigger"] = automatic ? "automatic" : "manual" }
         event.fingerprint = [operation.rawValue, failure.family, String(failure.code), protocolType?.rawValue ?? "none"]
+        if let reason = failure.nfsReason { event.fingerprint?.append(reason.rawValue) }
+        if let tool = failure.nfsTool { event.fingerprint?.append(tool.rawValue) }
+        if let reason = failure.diskutilReason { event.fingerprint?.append(reason.rawValue) }
         event.context = ["diagnostics": ["duration_ms": duration * 1_000]]
         SentrySDK.capture(event: event) { scope in
             scope.span = span
@@ -222,12 +226,16 @@ final class DiagnosticsService {
             if let value = tags["nfs_reason"], NFSMountFailureReason(rawValue: value) != nil { safeTags["nfs_reason"] = value }
             if let value = tags["nfs_tool"], NFSMountTool(rawValue: value) != nil { safeTags["nfs_tool"] = value }
         }
+        if safeTags["error_family"] == "diskutil" {
+            if let value = tags["diskutil_reason"], UnmountFailureReason(rawValue: value) != nil { safeTags["diskutil_reason"] = value }
+        }
         event.tags = safeTags
         if let operation = safeTags["operation"], let family = safeTags["error_family"], let code = safeTags["error_code"] {
             event.message = SentryMessage(formatted: "\(operation) failed (\(family):\(code))")
             event.fingerprint = [operation, family, code, safeTags["protocol"] ?? "none"]
             if let reason = safeTags["nfs_reason"] { event.fingerprint?.append(reason) }
             if let tool = safeTags["nfs_tool"] { event.fingerprint?.append(tool) }
+            if let reason = safeTags["diskutil_reason"] { event.fingerprint?.append(reason) }
         } else {
             event.message = nil
             event.fingerprint = nil

@@ -74,7 +74,7 @@
 "Diagnostic test queued. Delivery depends on network availability." = "Diagnostic test queued. Delivery depends on network availability.";
 
 /* Unified server credentials */
-"macOS could not validate this application while reading Keychain. Use a trusted, consistently signed build. Your saved password has not been changed." = "macOS could not validate this application while reading Keychain. Use a trusted, consistently signed build. Your saved password has not been changed.";
+"macOS could not validate this application's code signature while reading Keychain (missing entitlement). Reinstall a trusted, consistently signed build. Your saved password has not been changed." = "macOS could not validate this application's code signature while reading Keychain (missing entitlement). Reinstall a trusted, consistently signed build. Your saved password has not been changed.";
 "Enter the server password once. It is saved in Keychain and reused when connecting." = "Enter the server password once. It is saved in Keychain and reused when connecting.";
 
 /* NFS user mounts and reserved-port compatibility */
