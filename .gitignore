@@ -4,3 +4,4 @@
 *.dmg
 .claude/
 **/docs/superpowers/
+NetMounter/.env.sentry
