@@ -184,3 +184,44 @@ struct ServerConfig: Codable, Identifiable {
         return components.string ?? ""
     }
 }
+
+private extension ServerConfig {
+    enum CodingKeys: String, CodingKey {
+        case id
+        case alias
+        case serverProtocol
+        case hostname
+        case sharePath
+        case username
+        case keychainItemId
+        case nfsReservedPort
+        case autoMountRules
+        case pinnedFolders
+        case wolEnabled
+        case wolMACAddress
+        case wolBroadcastAddress
+        case wolPort
+    }
+}
+
+extension ServerConfig {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID(),
+            alias: try container.decode(String.self, forKey: .alias),
+            serverProtocol: try container.decodeIfPresent(NetworkProtocol.self, forKey: .serverProtocol) ?? .smb,
+            hostname: try container.decode(String.self, forKey: .hostname),
+            sharePath: try container.decode(String.self, forKey: .sharePath),
+            username: try container.decodeIfPresent(String.self, forKey: .username),
+            keychainItemId: try container.decodeIfPresent(String.self, forKey: .keychainItemId),
+            nfsReservedPort: try container.decodeIfPresent(Bool.self, forKey: .nfsReservedPort),
+            autoMountRules: try container.decodeIfPresent([AutoMountRule].self, forKey: .autoMountRules) ?? [],
+            pinnedFolders: try container.decodeIfPresent([PinnedFolder].self, forKey: .pinnedFolders) ?? [],
+            wolEnabled: try container.decodeIfPresent(Bool.self, forKey: .wolEnabled) ?? false,
+            wolMACAddress: try container.decodeIfPresent(String.self, forKey: .wolMACAddress),
+            wolBroadcastAddress: try container.decodeIfPresent(String.self, forKey: .wolBroadcastAddress),
+            wolPort: try container.decodeIfPresent(UInt16.self, forKey: .wolPort) ?? 9
+        )
+    }
+}
