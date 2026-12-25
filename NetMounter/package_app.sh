@@ -95,15 +95,14 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <true/> <!-- This makes it a menu bar app (hidden from dock) if desired, set to false if you want dock icon -->
     <key>NSHighResolutionCapable</key>
     <true/>
-    <!-- Sparkle: SUFeedURL is left empty until the first signed release ships.
-         UpdateService.start() detects this and silently disables auto-update,
-         so the integration can land before the feed is published. -->
+    <!-- Sparkle: the appcast lives on the GitHub Pages site that is served
+         from docs/ on main. UpdateService reads this at launch. -->
     <key>SUFeedURL</key>
-    <string></string>
+    <string>https://jasine.github.io/net-mounter/appcast.xml</string>
     <key>SUPublicEDKey</key>
     <string>ksVZkuYkXFtSjvA5DjuNOIuhlhSXsEBNU8v5dneGij4=</string>
     <key>SUEnableAutomaticChecks</key>
-    <false/>
+    <true/>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

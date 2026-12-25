@@ -94,7 +94,16 @@ release:
 		--title "NetMounter v$(VERSION)" \
 		--notes "$$(printf '## NetMounter v$(VERSION)\n\n### Changes\n'"$$CHANGES"'\n\n### Install via Homebrew\n```bash\nbrew tap jasine/tap\nbrew install --cask netmounter\n```')"
 	@echo ""
-	@# 12. Update Homebrew tap
+	@# 12. Publish Sparkle appcast (docs/ is served by GitHub Pages on main)
+	@echo "--- Updating Sparkle appcast ---"
+	@SIGN_UPDATE=$$(find .build/artifacts -path "*Sparkle/bin/sign_update" | head -1) && \
+	if [ -z "$$SIGN_UPDATE" ]; then echo "Error: sign_update not found under .build/artifacts."; exit 1; fi && \
+	./scripts/update_appcast.sh "$(VERSION)" NetMounter.dmg "$$SIGN_UPDATE" && \
+	git add ../docs/appcast.xml && \
+	git commit -m "release: publish appcast entry for v$(VERSION)" && \
+	git push origin main
+	@echo ""
+	@# 13. Update Homebrew tap
 	@echo "--- Updating Homebrew tap ---"
 	@CASK_CONTENT=$$(cat ../Casks/netmounter.rb) && \
 	gh api repos/jasine/homebrew-tap/contents/Casks/netmounter.rb \
