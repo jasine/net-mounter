@@ -58,16 +58,30 @@ final class PackagingTests: XCTestCase {
         try FileManager.default.createDirectory(at: build, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         try Data("fixture executable".utf8).write(to: build.appendingPathComponent("NetMounter"))
+        // Mirror the Sparkle.framework layout SwiftPM produces next to the executable.
+        // package_app.sh only requires the directory to exist (Resources/Info.plist
+        // is read via PlistBuddy but falls back to "unknown" if missing).
+        let sparkle = build.appendingPathComponent("Sparkle.framework")
+        try FileManager.default.createDirectory(at: sparkle.appendingPathComponent("Resources"),
+                                                withIntermediateDirectories: true)
+        try Data("<plist version=\"1.0\"><dict/></plist>".utf8)
+            .write(to: sparkle.appendingPathComponent("Resources/Info.plist"))
         if includeResources {
             try FileManager.default.copyItem(at: Bundle.module.bundleURL,
                                             to: build.appendingPathComponent("NetMounter_NetMounter.bundle"))
         }
         let codesign = bin.appendingPathComponent("codesign")
+        // The mock has to accept signing calls for the .app, the Sparkle
+        // framework, its Updater.app, and individual XPC services. We still
+        // record every argument set, but only require the .app bundle's
+        // resources when the last argument actually ends in .app.
         try Data("""
         #!/bin/bash
         printf '%s\\n' "$@" > signing-arguments
-        for app in "$@"; do :; done
-        test -d "$app/Contents/Resources/NetMounter_NetMounter.bundle" || exit 42
+        last="${@: -1}"
+        if [ "${last##*.}" = "app" ]; then
+          test -d "$last/Contents/Resources/NetMounter_NetMounter.bundle" || exit 42
+        fi
         test -f stripped-debug-paths || exit 44
         touch signed-with-resources
         """.utf8).write(to: codesign)

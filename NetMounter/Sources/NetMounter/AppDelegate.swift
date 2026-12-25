@@ -43,6 +43,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject, NSPopoverD
 
         DiagnosticsService.shared.startIfEnabled()
         DiagnosticsService.shared.breadcrumb(.launch)
+
+        // Start Sparkle (no-op unless SUFeedURL is configured).
+        UpdateService.shared.start()
         NSAppleEventManager.shared().setEventHandler(
             self,
             andSelector: #selector(handleGetURLEvent(_:replyEvent:)),

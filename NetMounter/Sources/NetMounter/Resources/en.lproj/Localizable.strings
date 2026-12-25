@@ -98,3 +98,4 @@
 "The NFS tool rejected its arguments. This may be an application or helper compatibility problem, not a server-password error." = "The NFS tool rejected its arguments. This may be an application or helper compatibility problem, not a server-password error.";
 "macOS did not authorize the reserved-port NFS tool. Review NFS administrator authorization in the server settings, or disable reserved-port mode if the NAS allows it." = "macOS did not authorize the reserved-port NFS tool. Review NFS administrator authorization in the server settings, or disable reserved-port mode if the NAS allows it.";
 "NFS administrator authorization was cancelled. No server password was changed." = "NFS administrator authorization was cancelled. No server password was changed.";
+"Check for Updates…" = "Check for Updates…";

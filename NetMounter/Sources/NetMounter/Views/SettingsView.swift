@@ -211,6 +211,18 @@ struct SettingsView: View {
                                     .font(.callout)
                                     .foregroundColor(.primary.opacity(0.8))
                                     .fixedSize(horizontal: false, vertical: true)
+
+                                Button {
+                                    UpdateService.shared.checkForUpdates()
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "arrow.clockwise.circle")
+                                        Text("Check for Updates…", bundle: .module)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundColor(.accentColor)
+                                .padding(.top, 4)
                             }
                             .padding()
                             .frame(maxWidth: .infinity, alignment: .leading)
