@@ -35,6 +35,7 @@ final class PackagingTests: XCTestCase {
         XCTAssertTrue(args.contains(identity))
         XCTAssertTrue(args.contains("runtime"))
         XCTAssertTrue(args.contains("--timestamp"))
+        XCTAssertFalse(args.contains("--deep"))
         XCTAssertFalse(args.contains("-"))
     }
 
@@ -71,15 +72,17 @@ final class PackagingTests: XCTestCase {
                                             to: build.appendingPathComponent("NetMounter_NetMounter.bundle"))
         }
         let codesign = bin.appendingPathComponent("codesign")
-        // The mock has to accept signing calls for the .app, the Sparkle
-        // framework, its Updater.app, and individual XPC services. We still
-        // record every argument set, but only require the .app bundle's
-        // resources when the last argument actually ends in .app.
+        // The mock accepts removal and signing calls for the .app, the
+        // Sparkle framework, its nested helpers, and individual XPC services.
+        // It records every argument set; only signing calls require resources.
         try Data("""
         #!/bin/bash
-        printf '%s\\n' "$@" > signing-arguments
+        printf '%s\\n' "$@" >> signing-arguments
+        if [ "$1" = "--remove-signature" ]; then
+          exit 0
+        fi
         last="${@: -1}"
-        if [ "${last##*.}" = "app" ]; then
+        if [ "$last" = "./NetMounter.app" ]; then
           test -d "$last/Contents/Resources/NetMounter_NetMounter.bundle" || exit 42
         fi
         test -f stripped-debug-paths || exit 44

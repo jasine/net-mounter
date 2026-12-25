@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Configuration
 APP_NAME="NetMounter"
-VERSION="${1:-1.4.5}"
+VERSION="${1:-1.5.0}"
 SIGNING_IDENTITY="${NETMOUNTER_SIGNING_IDENTITY:--}"
 BUILD_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
 BINARY_PATH="$BUILD_DIR/$APP_NAME"
@@ -126,32 +126,26 @@ EOF
 # An explicit, stable identity preserves Keychain application trust across releases.
 # Default remains ad-hoc for local development; never auto-select a user's certificate.
 echo "Signing App..."
-# Sparkle ships with bundled XPC services and an Updater.app; sign each before
-# the outer --deep so hardened-runtime + notarisation can verify the chain.
+# Sparkle is a versioned framework containing nested code. Sign explicitly from
+# the innermost object upward; --deep can stale-seal versioned bundles and fail
+# Apple notarisation even when local codesign verification succeeds.
 sign_one() {
     local target="$1"
     if [ "$SIGNING_IDENTITY" = "-" ]; then
+        codesign --remove-signature "$target" 2>/dev/null || true
         codesign --force --sign - "$target"
     else
+        codesign --remove-signature "$target" 2>/dev/null || true
         codesign --force --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$target"
     fi
 }
-if [ -d "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework/XPCServices" ]; then
-    while IFS= read -r -d "" xpc; do
-        sign_one "$xpc"
-    done < <(find "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework/XPCServices" -maxdepth 2 -name "*.xpc" -print0)
-fi
-if [ -d "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app" ]; then
-    sign_one "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app"
-fi
-if [ -d "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework" ]; then
-    sign_one "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework"
-fi
-if [ "$SIGNING_IDENTITY" = "-" ]; then
-    codesign --force --deep --sign - "$APP_BUNDLE"
-else
-    codesign --force --deep --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$APP_BUNDLE"
-fi
+SPARKLE_CONTENT="$APP_BUNDLE/Contents/Frameworks/Sparkle.framework/Versions/B"
+sign_one "$SPARKLE_CONTENT/Autoupdate"
+sign_one "$SPARKLE_CONTENT/XPCServices/Downloader.xpc"
+sign_one "$SPARKLE_CONTENT/XPCServices/Installer.xpc"
+sign_one "$SPARKLE_CONTENT/Updater.app"
+sign_one "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework"
+sign_one "$APP_BUNDLE"
 
 echo "Done! App created at $APP_BUNDLE"
 echo "You can move this to /Applications to install it."

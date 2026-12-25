@@ -56,6 +56,16 @@ final class ReleaseTests: XCTestCase {
         esac
         exit 0
         """
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("NetMounter/scripts"), withIntermediateDirectories: true)
+        let updateAppcast = "#!/bin/sh\nprintf 'appcast %s %s %s\\n' \"$1\" \"$2\" \"$3\"\n"
+        let updateAppcastPath = root.appendingPathComponent("NetMounter/scripts/update_appcast.sh")
+        try updateAppcast.write(to: updateAppcastPath, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: updateAppcastPath.path)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("NetMounter/.build/artifacts/Sparkle/bin"), withIntermediateDirectories: true)
+        let signUpdate = "#!/bin/sh\necho 'sparkle:edSignature=\"fixture-signature\" (generated signature)'\n"
+        let signUpdatePath = root.appendingPathComponent("NetMounter/.build/artifacts/Sparkle/bin/sign_update")
+        try signUpdate.write(to: signUpdatePath, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: signUpdatePath.path)
         let security = "#!/bin/sh\nif [ \"$1\" = find-identity ]; then printf '  1) ABCDEF1234567890ABCDEF1234567890ABCDEF12 \"Developer ID Application: Test (TEST)\"\\n'; fi\n"
         let xcrun = "#!/bin/sh\nexit 0\n"
         for (name, script) in ["git": git, "gh": "#!/bin/sh\nexit 0\n", "security": security, "xcrun": xcrun] {
