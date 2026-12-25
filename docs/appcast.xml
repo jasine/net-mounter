@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+  <channel>
+    <title>NetMounter</title>
+    <link>https://jasine.github.io/net-mounter/appcast.xml</link>
+    <description>NetMounter updates</description>
+    <language>en</language>
+    <item>
+      <title>NetMounter 1.5.0</title>
+      <pubDate>Fri, 25 Dec 2026 19:44:35 +0000</pubDate>
+      <sparkle:releaseNotesLink>https://github.com/jasine/net-mounter/releases/tag/v1.5.0</sparkle:releaseNotesLink>
+      <enclosure
+        url="https://github.com/jasine/net-mounter/releases/download/v1.5.0/NetMounter.dmg"
+        sparkle:edSignature="+8fHFjUgAaQEmf9wefg6v8DwNocSU9unnaCWQdm/8RAMrlLwFbHK0Ovi3txrIYwyuagL7uBxq4Elbp2BJmqMCQ=="
+        length="7366290"
+        type="application/octet-stream"/>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+    </item>
+  </channel>
+</rss>
