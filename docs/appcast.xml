@@ -11,6 +11,8 @@
       <sparkle:releaseNotesLink>https://github.com/jasine/net-mounter/releases/tag/v1.5.0</sparkle:releaseNotesLink>
       <enclosure
         url="https://github.com/jasine/net-mounter/releases/download/v1.5.0/NetMounter.dmg"
+        sparkle:version="1.5.0"
+        sparkle:shortVersionString="1.5.0"
         sparkle:edSignature="+8fHFjUgAaQEmf9wefg6v8DwNocSU9unnaCWQdm/8RAMrlLwFbHK0Ovi3txrIYwyuagL7uBxq4Elbp2BJmqMCQ=="
         length="7366290"
         type="application/octet-stream"/>

@@ -12,6 +12,8 @@ import Sparkle
 final class UpdateService {
     static let shared = UpdateService()
 
+    private static let consentKey = "HasAnsweredAutomaticUpdateChecksPrompt"
+
     private var controller: SPUStandardUpdaterController?
 
     private init() {}
@@ -26,6 +28,12 @@ final class UpdateService {
         return true
     }
 
+    /// The user-facing automatic update preference. Sparkle persists this value
+    /// itself; it is only available after the updater has been created.
+    var automaticallyChecksForUpdates: Bool {
+        controller?.updater.automaticallyChecksForUpdates ?? true
+    }
+
     /// Start Sparkle's background updater. No-op when the feed URL is missing
     /// or invalid so development builds and pre-release builds stay quiet.
     func start() {
@@ -35,10 +43,18 @@ final class UpdateService {
             return
         }
         controller = SPUStandardUpdaterController(
-            startingUpdater: true,
+            startingUpdater: false,
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
+
+        if UserDefaults.standard.bool(forKey: Self.consentKey) {
+            controller?.startUpdater()
+        } else {
+            Task { @MainActor [weak self] in
+                self?.requestUpdateConsent()
+            }
+        }
     }
 
     /// Entry point for the "Check for Updates…" UI. When the feed isn't
@@ -50,6 +66,34 @@ final class UpdateService {
             return
         }
         controller.checkForUpdates(nil)
+    }
+
+    func setAutomaticallyChecksForUpdates(_ enabled: Bool) {
+        UserDefaults.standard.set(true, forKey: Self.consentKey)
+        if let controller {
+            controller.updater.automaticallyChecksForUpdates = enabled
+        }
+    }
+
+    private func requestUpdateConsent() {
+        guard let controller else { return }
+        let alert = NSAlert()
+        alert.messageText = String(
+            localized: "Automatically check for updates?",
+            bundle: .module
+        )
+        alert.informativeText = String(
+            localized: "NetMounter can check for updates automatically. You can change this in Settings.",
+            bundle: .module
+        )
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: String(localized: "Enable", bundle: .module))
+        alert.addButton(withTitle: String(localized: "Not Now", bundle: .module))
+
+        let enabled = alert.runModal() == .alertFirstButtonReturn
+        controller.updater.automaticallyChecksForUpdates = enabled
+        UserDefaults.standard.set(true, forKey: Self.consentKey)
+        controller.startUpdater()
     }
 
     private func presentUnconfiguredNotice() {

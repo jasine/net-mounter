@@ -101,8 +101,6 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <string>https://jasine.github.io/net-mounter/appcast.xml</string>
     <key>SUPublicEDKey</key>
     <string>ksVZkuYkXFtSjvA5DjuNOIuhlhSXsEBNU8v5dneGij4=</string>
-    <key>SUEnableAutomaticChecks</key>
-    <true/>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

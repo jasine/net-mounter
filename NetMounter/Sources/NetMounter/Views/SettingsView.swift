@@ -57,6 +57,16 @@ struct SettingsView: View {
                                     }
                                 ))
                                 .toggleStyle(.switch)
+
+                                Toggle(isOn: Binding(
+                                    get: { UpdateService.shared.automaticallyChecksForUpdates },
+                                    set: { newValue in
+                                        UpdateService.shared.setAutomaticallyChecksForUpdates(newValue)
+                                    }
+                                )) {
+                                    Text("Automatically Check for Updates", bundle: .module)
+                                }
+                                .toggleStyle(.switch)
                                 
                                 if !launchStatusMessage.isEmpty {
                                     Text(launchStatusMessage)

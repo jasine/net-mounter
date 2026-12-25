@@ -99,3 +99,9 @@
 "macOS did not authorize the reserved-port NFS tool. Review NFS administrator authorization in the server settings, or disable reserved-port mode if the NAS allows it." = "macOS did not authorize the reserved-port NFS tool. Review NFS administrator authorization in the server settings, or disable reserved-port mode if the NAS allows it.";
 "NFS administrator authorization was cancelled. No server password was changed." = "NFS administrator authorization was cancelled. No server password was changed.";
 "Check for Updates…" = "Check for Updates…";
+"Automatically check for updates?" = "Automatically check for updates?";
+"NetMounter can check for updates automatically. You can change this in Settings." = "NetMounter can check for updates automatically. You can change this in Settings.";
+"Enable" = "Enable";
+"Not Now" = "Not Now";
+"Automatically Check for Updates" = "Automatically Check for Updates";
+

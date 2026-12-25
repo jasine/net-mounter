@@ -31,6 +31,8 @@ item = f"""    <item>
       <sparkle:releaseNotesLink>https://github.com/jasine/net-mounter/releases/tag/v{version}</sparkle:releaseNotesLink>
       <enclosure
         url="https://github.com/jasine/net-mounter/releases/download/v{version}/NetMounter.dmg"
+        sparkle:version="{version}"
+        sparkle:shortVersionString="{version}"
         sparkle:edSignature="{sig}"
         length="{length}"
         type="application/octet-stream"/>
