@@ -12,7 +12,7 @@ import Sparkle
 final class UpdateService {
     static let shared = UpdateService()
 
-    private static let consentKey = "HasAnsweredAutomaticUpdateChecksPrompt"
+    private static let automaticallyUpdatesKey = "AutomaticallyInstallUpdates"
 
     private var controller: SPUStandardUpdaterController?
 
@@ -28,10 +28,13 @@ final class UpdateService {
         return true
     }
 
-    /// The user-facing automatic update preference. Sparkle persists this value
-    /// itself; it is only available after the updater has been created.
-    var automaticallyChecksForUpdates: Bool {
-        controller?.updater.automaticallyChecksForUpdates ?? true
+    /// A single user-facing preference: automatically find, download, and
+    /// install updates. Defaults to enabled.
+    var automaticallyUpdates: Bool {
+        if UserDefaults.standard.object(forKey: Self.automaticallyUpdatesKey) == nil {
+            return true
+        }
+        return UserDefaults.standard.bool(forKey: Self.automaticallyUpdatesKey)
     }
 
     /// Start Sparkle's background updater. No-op when the feed URL is missing
@@ -48,13 +51,10 @@ final class UpdateService {
             userDriverDelegate: nil
         )
 
-        if UserDefaults.standard.bool(forKey: Self.consentKey) {
-            controller?.startUpdater()
-        } else {
-            Task { @MainActor [weak self] in
-                self?.requestUpdateConsent()
-            }
-        }
+        let enabled = automaticallyUpdates
+        controller?.updater.automaticallyChecksForUpdates = enabled
+        controller?.updater.automaticallyDownloadsUpdates = enabled
+        controller?.startUpdater()
     }
 
     /// Entry point for the "Check for Updates…" UI. When the feed isn't
@@ -68,32 +68,12 @@ final class UpdateService {
         controller.checkForUpdates(nil)
     }
 
-    func setAutomaticallyChecksForUpdates(_ enabled: Bool) {
-        UserDefaults.standard.set(true, forKey: Self.consentKey)
+    func setAutomaticallyUpdates(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: Self.automaticallyUpdatesKey)
         if let controller {
             controller.updater.automaticallyChecksForUpdates = enabled
+            controller.updater.automaticallyDownloadsUpdates = enabled
         }
-    }
-
-    private func requestUpdateConsent() {
-        guard let controller else { return }
-        let alert = NSAlert()
-        alert.messageText = String(
-            localized: "Automatically check for updates?",
-            bundle: .module
-        )
-        alert.informativeText = String(
-            localized: "NetMounter can check for updates automatically. You can change this in Settings.",
-            bundle: .module
-        )
-        alert.alertStyle = .informational
-        alert.addButton(withTitle: String(localized: "Enable", bundle: .module))
-        alert.addButton(withTitle: String(localized: "Not Now", bundle: .module))
-
-        let enabled = alert.runModal() == .alertFirstButtonReturn
-        controller.updater.automaticallyChecksForUpdates = enabled
-        UserDefaults.standard.set(true, forKey: Self.consentKey)
-        controller.startUpdater()
     }
 
     private func presentUnconfiguredNotice() {

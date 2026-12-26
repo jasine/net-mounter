@@ -59,12 +59,12 @@ struct SettingsView: View {
                                 .toggleStyle(.switch)
 
                                 Toggle(isOn: Binding(
-                                    get: { UpdateService.shared.automaticallyChecksForUpdates },
+                                    get: { UpdateService.shared.automaticallyUpdates },
                                     set: { newValue in
-                                        UpdateService.shared.setAutomaticallyChecksForUpdates(newValue)
+                                        UpdateService.shared.setAutomaticallyUpdates(newValue)
                                     }
                                 )) {
-                                    Text("Automatically Check for Updates", bundle: .module)
+                                    Text("Automatically Install Updates", bundle: .module)
                                 }
                                 .toggleStyle(.switch)
                                 

@@ -99,8 +99,4 @@
 "macOS did not authorize the reserved-port NFS tool. Review NFS administrator authorization in the server settings, or disable reserved-port mode if the NAS allows it." = "macOS 未授权保留端口 NFS 工具。请在服务器设置中检查 NFS 管理员授权，或在 NAS 允许时关闭保留端口模式。";
 "NFS administrator authorization was cancelled. No server password was changed." = "已取消 NFS 管理员授权。服务器密码未被修改。";
 "Check for Updates…" = "检查更新…";
-"Automatically check for updates?" = "自动检查更新？";
-"NetMounter can check for updates automatically. You can change this in Settings." = "NetMounter 可以自动检查更新。你可以在设置中修改此选项。";
-"Enable" = "开启";
-"Not Now" = "暂不";
-"Automatically Check for Updates" = "自动检查更新";
+"Automatically Install Updates" = "自动下载并安装更新";
