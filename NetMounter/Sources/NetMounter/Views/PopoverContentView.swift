@@ -5,6 +5,8 @@ import SwiftUI
 struct PopoverContentView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var autoMountService: AutoMountService
+    @Environment(\.locale) private var systemLocale
+    @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
 
     var body: some View {
         Group {
@@ -16,5 +18,6 @@ struct PopoverContentView: View {
                     .frame(width: 380, height: 400)
             }
         }
+        .environment(\.locale, AppLanguage(rawValue: language)?.locale(for: systemLocale) ?? systemLocale)
     }
 }

@@ -101,3 +101,21 @@
 "Check for Updates…" = "Check for Updates…";
 "Automatically Install Updates" = "Automatically Install Updates";
 
+
+/* Settings */
+"Settings" = "Settings";
+"General" = "General";
+"About" = "About";
+"Launch at Login" = "Launch at Login";
+"Launch at login enabled." = "Launch at login enabled.";
+"Launch at login disabled." = "Launch at login disabled.";
+"Quit NetMounter" = "Quit NetMounter";
+"A lightweight, menu bar based net auto mounter for macOS." = "A lightweight, menu bar based net auto mounter for macOS.";
+"Homepage" = "Homepage";
+"Feedback" = "Feedback";
+
+/* Language settings */
+"Language" = "Language";
+"System" = "System";
+"Version %@" = "Version %@";
+"Error: %@" = "Error: %@";

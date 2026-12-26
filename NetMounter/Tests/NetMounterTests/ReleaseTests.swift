@@ -36,7 +36,7 @@ final class ReleaseTests: XCTestCase {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let recipe = try String(contentsOf: package.appendingPathComponent("Makefile"))
-        try (recipe + "\nbuild package:\n\t@true\ndmg:\n\t@printf fixture > NetMounter.dmg\n").write(
+        try (recipe + "\nbuild package:\n\t@mkdir -p NetMounter.app/Contents/MacOS\n\t@printf fixture > NetMounter.app/Contents/MacOS/NetMounter\ndmg:\n\t@printf fixture > NetMounter.dmg\n").write(
             to: root.appendingPathComponent("NetMounter/Makefile"), atomically: true, encoding: .utf8)
         let files = ["NetMounter/package_app.sh": "VERSION=\"${1:-1.3.0}\"\n",
                      "docs/index.html": "v1.3.0 • macOS 14+\n",

@@ -16,10 +16,9 @@ final class UIRenderingTests: XCTestCase {
         let suite = "NetMounterDiagnosticsLayout-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        try capture(SettingsView().defaultAppStorage(defaults), name: "settings-diagnostics",
-                    size: NSSize(width: 380, height: 650), output: output)
+        try capture(SettingsView().defaultAppStorage(defaults), name: "settings-diagnostics", size: NSSize(width: 400, height: 480), output: output)
         try capture(SettingsView().defaultAppStorage(defaults).environment(\.locale, Locale(identifier: "zh-Hans")),
-                    name: "settings-diagnostics-zh", size: NSSize(width: 380, height: 650), output: output)
+                    name: "settings-diagnostics-zh", size: NSSize(width: 400, height: 480), output: output)
         let state = AppState(configURL: output.appendingPathComponent("unused-config.json"))
         let fingerprint = NetworkFingerprint(ssid: "Fixture network", interfaceType: .wifi)
         let server = ServerConfig(alias: "Home NAS", hostname: "nas.invalid", sharePath: "media",
@@ -69,17 +68,17 @@ final class UIRenderingTests: XCTestCase {
                 defer { defaults.removePersistentDomain(forName: suite) }
                 let host = NSHostingView(rootView: SettingsView().defaultAppStorage(defaults)
                     .environment(\.locale, Locale(identifier: locale)))
-                let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 380, height: 500),
+                let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 400, height: 480),
                                       styleMask: .borderless, backing: .buffered, defer: false)
                 window.isReleasedWhenClosed = false
                 window.contentView = host
-                window.orderFront(nil)
+                window.makeKeyAndOrderFront(nil)
                 defer { window.close() }
                 host.layoutSubtreeIfNeeded()
                 RunLoop.current.run(until: Date().addingTimeInterval(0.2))
                 let existingWindows = Set(NSApplication.shared.windows.map(ObjectIdentifier.init))
                 // Positions in the isolated 380x500 settings fixture, measured from its renders.
-                let point = NSPoint(x: locale == "en" ? 180 : 125, y: 259)
+                let point = NSPoint(x: locale == "en" ? 108 : 68, y: 280)
                 let down = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: point,
                     modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
                     context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
