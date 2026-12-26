@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Configuration
 APP_NAME="NetMounter"
-VERSION="${1:-1.5.1}"
+VERSION="${1:-1.6.0}"
 SIGNING_IDENTITY="${NETMOUNTER_SIGNING_IDENTITY:--}"
 BUILD_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
 BINARY_PATH="$BUILD_DIR/$APP_NAME"
