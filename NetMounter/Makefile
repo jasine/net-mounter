@@ -57,15 +57,22 @@ release:
 	@sed -i '' 's/version "[^"]*"/version "$(VERSION)"/' ../Casks/netmounter.rb
 	@echo "Updated: package_app.sh, docs/index.html, docs/script.js, Casks/netmounter.rb"
 	@echo ""
-	@# 5. Build, package, DMG
+	@# 5. Build and package the app
 	@echo "--- Building ---"
-	NETMOUNTER_SIGNING_IDENTITY="$(NETMOUNTER_SIGNING_IDENTITY)" $(MAKE) dmg VERSION=$(VERSION)
+	NETMOUNTER_SIGNING_IDENTITY="$(NETMOUNTER_SIGNING_IDENTITY)" $(MAKE) package VERSION=$(VERSION)
 	@echo ""
-	@# 6. Notarize and staple the DMG
+	@# 6. Notarize the app, staple it, then build the DMG
 	@echo "--- Notarizing and stapling ---"
-	xcrun notarytool submit NetMounter.dmg --keychain-profile "$(NETMOUNTER_NOTARY_PROFILE)" --wait
-	xcrun stapler staple NetMounter.dmg
-	xcrun stapler validate NetMounter.dmg
+	ditto -c -k --keepParent NetMounter.app NetMounter.app.zip
+	xcrun notarytool submit NetMounter.app.zip --keychain-profile "$(NETMOUNTER_NOTARY_PROFILE)" --wait
+	xcrun stapler staple NetMounter.app
+	xcrun stapler validate NetMounter.app
+	rm -rf dmg_temp NetMounter.dmg
+	mkdir -p dmg_temp
+	cp -R NetMounter.app dmg_temp/
+	ln -s /Applications dmg_temp/Applications
+	hdiutil create -volname "NetMounter" -srcfolder dmg_temp -ov -format UDZO NetMounter.dmg
+	rm -rf dmg_temp NetMounter.app.zip
 	@echo ""
 	@# 7. Update Cask sha256
 	@echo "--- Updating Cask sha256 ---"
