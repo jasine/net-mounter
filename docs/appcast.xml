@@ -31,5 +31,18 @@
         type="application/octet-stream"/>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
     </item>
+    <item>
+      <title>NetMounter 1.6.0</title>
+      <pubDate>Sat, 26 Dec 2026 05:18:33 +0000</pubDate>
+      <sparkle:releaseNotesLink>https://github.com/jasine/net-mounter/releases/tag/v1.6.0</sparkle:releaseNotesLink>
+      <enclosure
+        url="https://github.com/jasine/net-mounter/releases/download/v1.6.0/NetMounter.dmg"
+        sparkle:version="1.6.0"
+        sparkle:shortVersionString="1.6.0"
+        sparkle:edSignature="wa++NkQOcPHZhYwCUUAq5aQrd6dPHGI/h6sREWRJtbuFd+XHk4IoyPxyjO+xPnWlEkDO3zTrEOxW9vXDmjqwCg=="
+        length="7388094"
+        type="application/octet-stream"/>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+    </item>
   </channel>
 </rss>
